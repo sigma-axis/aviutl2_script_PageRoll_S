@@ -92,19 +92,24 @@ end
 ---@param fov number the angle of the field of view, in radians.
 ---@param shadow number the intensity of the shadow, from 0 to 1.
 ---@param unbound boolean specifies if the size of the image expands as the rolled part goes out of the boundaries.
----@param backface integer specifies which image to show as the backside of the image. 0: current object, 1: specified file, 2: framebuffer, 3: tempbuffer, 4: "cache:---".
+---@param backface integer specifies which image to show as the backside of the image. 0: current object, 1: specified file, 2: framebuffer, 3: tempbuffer, 4: "cache:---", 5: single color.
 ---@param file_image string? the path to the image file to place on the backside of the object. ignored if `backface` is not 1.
 ---@param cache_name string? the name of cache; the trailing part of the string "cache:---". ignored if `backface` is not 4.
+---@param back_color number? the color of the backside. ignored if `backface` is not 5.
 ---@param back_orient integer the orientation of the backside. 0: normal, 1: flip horizontally, 2: flip vertically, 3: rotate by 180 degree.
-local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, backface, file_image, cache_name, back_orient)
+---@param clip_back boolean whether to clip the back face by the alpha values of front face.
+local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, backface, file_image, cache_name, back_color, back_orient, clip_back)
 	local w, h = obj.getpixel();
+
+	debug_print("info:")
+	debug_print(distance)debug_print(angle)debug_print(width)debug_print(X)debug_print(Y)debug_print(fov)debug_print(shadow)debug_print(tostring(unbound))debug_print(backface)debug_print(file_image)debug_print(cache_name)debug_print(back_color)debug_print(back_orient)debug_print(tostring(clip_back))
 
 	distance = math.max(distance, 0);
 	width = math.max(width, 8);
 	X, Y = X + w / 2, Y + h / 2;
 	fov = math.min(math.max(fov, 0), (2 / 3) * math.pi);
 	shadow = math.min(math.max(shadow, 0), 1);
-	backface = math.min(math.max(backface, 0), 4);
+	backface = math.min(math.max(backface, 0), 5);
 	file_image = unescape_shiftjis(file_image);
 	if not file_image or #file_image < 4 then
 		-- no valid file name.
@@ -114,6 +119,7 @@ local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, 
 		-- no valid cache name.
 		if backface == 4 then backface = 0 end
 	end
+	if not back_color and backface == 5 then backface = 0 end
 	back_orient = math.min(math.max(back_orient, 0), 3);
 
 	-- early return for trivial cases.
@@ -198,7 +204,7 @@ local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, 
 	-- load the image if specified.
 	local img_x, img_x0, img_y, img_y0 = 1, 0, 1, 0;
 	if backface > 0 then
-		local cache_orig = backface ~= 2 and "cache:pageroll_s/bkup" or "tmp";
+		local cache_orig = backface == 3 and "cache:pageroll_s/bkup" or "tmp";
 		obj.copybuffer(cache_orig, "obj");
 
 		-- try loading the specified image.
@@ -209,12 +215,19 @@ local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, 
 			obj.ox, obj.oy, obj.oz, obj.cx, obj.cy, obj.cz, obj.rx, obj.ry, obj.rz, obj.zoom, obj.aspect, obj.alpha = unpack(obj_props);
 			local W, H = obj.getpixel();
 			has_image = W > 0 and H > 0;
-		else
+		elseif backface < 5 then
 			has_image = obj.copybuffer("obj",
 				backface == 2 and "frm" or
 				backface == 3 and "tmp" or
 				("cache:"..cache_name));
 			if cache_orig ~= "tmp" then obj.copybuffer("tmp", cache_orig) end
+		else
+			if not clip_back then
+				obj.effect("斜めクリッピング", "中心Y", -h / 2 - 1);
+				obj.effect("反転", "透明度反転", 1);
+			else clip_back = false end
+			obj.effect("単色化", "color", back_color, "輝度を保持する", 0);
+			back_orient = 0;
 		end
 		if not has_image then
 			-- no valid image.
@@ -277,6 +290,7 @@ local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, 
 	GLShaderKit.setFloat("hf_width", width / 2);
 	GLShaderKit.setFloat("tan_hf_roll", (width / D) * fov_rate * rad_rate);
 	GLShaderKit.setFloat("shadow", shadow);
+	GLShaderKit.setUInt("clip_back", clip_back and 1 or 0);
 
 	-- prepare the canvas.
 	if L > 0 or R > 0 or T > 0 or B > 0 then
@@ -313,16 +327,17 @@ end
 ---@param Y number the y-coodinate of the position of the camera, in pixels, origins at the center of the screen.
 ---@param fov number the angle of the field of view, in radians.
 ---@param shadow number the intensity of the shadow, from 0 to 1.
----@param backface integer specifies which image to show as the backside of the image. 0: prevous scene, 1: next scene, 2: file_image, 3: tempbuffer, 4: "cache:---".
+---@param backface integer specifies which image to show as the backside of the image. 0: prevous scene, 1: next scene, 2: file_image, 3: tempbuffer, 4: "cache:---", 5: single color.
 ---@param file_image string? the path to the image file to place on the backside of the object. ignored if `backface` is not 2.
 ---@param cache_name string? the name of cache; the trailing part of the string "cache:---". ignored if `backface` is not 4.
+---@param back_color number? the color of the backside. ignored if `backface` is not 5.
 ---@param back_orient integer the orientation of the backside. 0: normal, 1: flip horizontally, 2: flip vertically, 3: rotate by 180 degree.
 ---@param phase number the phase of the scene change, from 0 to 1.
-local function scene_change(angle, width, X, Y, fov, shadow, backface, file_image, cache_name, back_orient, phase)
+local function scene_change(angle, width, X, Y, fov, shadow, backface, file_image, cache_name, back_color, back_orient, phase)
 	width = math.min(math.max(width, 0), 1.5);
 	fov = math.min(math.max(fov, 0), (2 / 3) * math.pi);
 	shadow = math.min(math.max(shadow, 0), 1);
-	backface = math.min(math.max(backface, 0), 4);
+	backface = math.min(math.max(backface, 0), 5);
 	back_orient = math.min(math.max(back_orient, 0), 3);
 	phase = math.min(math.max(phase, 0), 1);
 
@@ -353,7 +368,7 @@ local function scene_change(angle, width, X, Y, fov, shadow, backface, file_imag
 	-- apply rolling deformation.
 	apply_effect(distance, angle, width, X, Y, fov, shadow, false,
 		backface == 0 and 0 or backface == 1 and 2 or backface == 2 and 1 or backface,
-		file_image, cache_name, back_orient);
+		file_image, cache_name, back_color, back_orient, backface == 5);
 
 	-- draw to framebuffer.
 	obj.draw();

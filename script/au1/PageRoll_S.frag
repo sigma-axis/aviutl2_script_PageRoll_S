@@ -51,6 +51,7 @@ uniform float radius;
 uniform float hf_width;
 uniform float tan_hf_roll;
 uniform float shadow;
+uniform uint clip_back;
 
 vec4 thicken(vec4 col, float density)
 {
@@ -72,10 +73,11 @@ vec4 pick(vec2 pos, sampler2D tex, ivec2 sz)
 }
 vec4 pick_back(vec2 pos)
 {
-	return pick(vec2(
+	vec4 col = pick(vec2(
 		dot(back_x, vec2(pos.x, 1)),
-		dot(back_y, vec2(pos.y, 1))),
-	texture1, back_sz);
+		dot(back_y, vec2(pos.y, 1))), texture1, back_sz);
+	if (clip_back != 0) col.a *= texture(texture0, pos / img_sz).a;
+	return col;
 }
 
 void main()
