@@ -217,13 +217,14 @@ end
 local cache_orig, cache_canvas = "cache:pageroll_s/obj", "cache:pageroll_s/cvs";
 local img_x, img_x0, img_y, img_y0 = 1, 0, 1, 0;
 if backface > 0 then
-	obj.copybuffer(cache_orig, "object");
+	assert(obj.copybuffer(cache_orig, "object"));
 
 	-- try loading the specified image.
 	local has_image = true;
 	if backface == 1 then
 		local obj_props = { obj.ox, obj.oy, obj.oz, obj.cx, obj.cy, obj.cz, obj.rx, obj.ry, obj.rz, obj.sx, obj.sy, obj.sz, obj.alpha };
 		has_image = obj.load("image", file_image);
+		---@cast unpack function
 		obj.ox, obj.oy, obj.oz, obj.cx, obj.cy, obj.cz, obj.rx, obj.ry, obj.rz, obj.sx, obj.sy, obj.sz, obj.alpha = unpack(obj_props);
 	else
 		local name =
@@ -234,7 +235,7 @@ if backface > 0 then
 	end
 	if not has_image then
 		-- no valid image.
-		obj.copybuffer("object", cache_orig);
+		assert(obj.copybuffer("object", cache_orig));
 		backface = 0;
 	end
 
@@ -273,7 +274,7 @@ obj.pixelshader("apply", cache_canvas, { backface > 0 and cache_orig or "object"
 	img_x / w, img_y / h; img_x0, img_y0;
 	radius, width / 2, (width / D) * fov_rate * rad_rate, shadow,
 }, "copy", "clip");
-obj.copybuffer("object", cache_canvas);
+assert(obj.copybuffer("object", cache_canvas));
 
 -- adjust the center.
 obj.cx, obj.cy = obj.cx + (L - R) / 2, obj.cy + (T - B) / 2;

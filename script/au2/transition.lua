@@ -103,10 +103,11 @@ if PI.backface then
 end
 file_image = type(PI.file_image) == "string" and PI.file_image or file_image;
 cache_name = type(PI.cache_name) == "string" and PI.cache_name or cache_name;
-if type(PI.back_orient) == "string" then back_orient = PI.back_orient;
+local back_orient_name;
+if type(PI.back_orient) == "string" then back_orient_name = PI.back_orient;
 else
 	-- legacy compatibility.
-	back_orient = tonumber(PI.back_orient) or back_orient;
+	back_orient_name = tonumber(PI.back_orient) or back_orient;
 end
 reverse = as_bool(PI.reverse, reverse);
 local phase = tonumber(PI.phase) or obj.getvalue("scenechange");
@@ -121,10 +122,10 @@ if #file_image < 4 then
 	-- no valid file name.
 	if backface == 2 then backface = 0 end
 end
-if type(back_orient) ~= "string" then
-	back_orient = ({
+if type(back_orient_name) ~= "string" then
+	back_orient_name = ({
 		[0] = "通常", "左右反転", "上下反転", "180°反転"
-	})[back_orient] or "通常";
+	})[back_orient_name] or "通常";
 end
 phase = math.min(math.max(phase, 0), 1);
 
@@ -134,9 +135,9 @@ phase = math.min(math.max(phase, 0), 1);
 if reverse then
 	phase = 1 - phase;
 	local cache_orig = "cache:pageroll_s/obj";
-	obj.copybuffer(cache_orig, "object");
-	obj.copybuffer("object", "framebuffer");
-	obj.copybuffer("framebuffer", cache_orig);
+	assert(obj.copybuffer(cache_orig, "object"));
+	assert(obj.copybuffer("object", "framebuffer"));
+	assert(obj.copybuffer("framebuffer", cache_orig));
 end
 local c, s = math.cos(angle), math.sin(angle);
 local distance = phase * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
@@ -150,7 +151,7 @@ obj.effect("PageRoll_S", "PI",
 		backface == 2 and "元画像/画像ファイル" or
 		backface == 3 and "仮想バッファ" or
 		"一時キャッシュ", cache_name,
-		back_orient, file_image));
+		back_orient_name, file_image));
 
 -- shade and combine.
 obj.pixelshader("combine", "framebuffer", { "object", "framebuffer" },
