@@ -101,9 +101,6 @@ end
 local function apply_effect(distance, angle, width, X, Y, fov, shadow, unbound, backface, file_image, cache_name, back_color, back_orient, clip_back)
 	local w, h = obj.getpixel();
 
-	debug_print("info:")
-	debug_print(distance)debug_print(angle)debug_print(width)debug_print(X)debug_print(Y)debug_print(fov)debug_print(shadow)debug_print(tostring(unbound))debug_print(backface)debug_print(file_image)debug_print(cache_name)debug_print(back_color)debug_print(back_orient)debug_print(tostring(clip_back))
-
 	distance = math.max(distance, 0);
 	width = math.max(width, 8);
 	X, Y = X + w / 2, Y + h / 2;
