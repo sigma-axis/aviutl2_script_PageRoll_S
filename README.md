@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/b83fc0ba-7e1a-4ee5-b033-b4d8879243a4
 
   http://spring-fragrance.mints.ne.jp/aviutl
 
-  - `2.1.8` で動作確認済み．
+  - `2.1.23` で動作確認済み．
 
 ## 導入方法
 
@@ -67,10 +67,11 @@ https://github.com/user-attachments/assets/b83fc0ba-7e1a-4ee5-b033-b4d8879243a4
 
 ### For non-Japanese speaking users
 
-You may be able to find language translation file for this script from [this repository](https://github.com/sigma-axis/aviutl2_translations_sigma-axis). 
-Translation files enable names and parameters of the scripts / filters to be displayed in other languages.
+You may be able to find a language translation file for this script in [this repository](https://github.com/sigma-axis/aviutl2_translations_sigma-axis).
 
-Although, usage documentations for this script in languages other than Japanese are not available now.
+Translation files enable the names and parameters of the scripts / filters to be displayed in other languages.
+
+However, usage documentation for this script in languages other than Japanese is not currently available.
 
 ##  スクリプトの種類
 
@@ -196,6 +197,16 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
 
 初期値は `my_cache` (`"cache:my_cache"` に対応).
 
+####  裏地色
+
+丸めたページの裏側の色を指定します．
+
+- フィルタ効果 (アニメーション効果) では，[「裏地種類」](#裏地種類)に `単色` を選んでいる場合のみ有効です．
+
+- シーンチェンジでは，[「裏地」](#裏地)に `単色` を選んでいる場合のみ有効です．
+
+初期値は `ffffff` (白色).
+
 ####  裏地向き
 
 丸めたページの裏側の，画像の向きを上下左右反転できます．
@@ -216,6 +227,16 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
   `通常`, `左右反転`, `上下反転`, `180°反転` の 4 つから選びます．
 
 初期値は `通常`.
+
+####  表地でクリップ
+
+丸めたページの裏側を，表側の画像の形に切り取ります．
+
+表側が長方形でない透明度を持った画像で，裏側が長方形の画像を指定していたり単色を指定している場合だと効果的です．裏地の形が表側と同じになります．
+
+- AviUtl1 のシーンチェンジ版にはこの設定項目はありません．この場合，表地は必ず完全不透明画像になるためです．
+
+初期値は OFF.
 
 ### フィルタ効果 (アニメーション効果) の設定項目
 
@@ -251,7 +272,7 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
 
 - AviUtl ExEdit2 の場合
 
-  `元画像/画像ファイル`, `フレームバッファ`, `仮想バッファ`, `一時キャッシュ` の 4 つから選びます．
+  `元画像/画像ファイル`, `フレームバッファ`, `仮想バッファ`, `一時キャッシュ`, `単色` の 5 つから選びます．
 
 指定の意味は以下の通りです:
 
@@ -260,6 +281,7 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
 | `元画像/画像ファイル` | 丸められる画像，または指定がある場合[「裏地画像」](#裏地画像)の画像． |
 | `仮想バッファ` | 現在の仮想バッファの内容． |
 | `一時キャッシュ` | スクリプト内部で扱われる，`"cache:***"` の形式の一時画像． |
+| `単色` | [「裏地色」](#裏地色)で指定した単色． |
 
 - `仮想バッファ` は他スクリプトで頻繁に書き換えられるため，退避・復元の処理が必要なことがあります．
 
@@ -277,7 +299,7 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
 
 - AviUtl (無印) の場合
 
-  `0` から `4` の整数を指定します．数値と指定の対応は以下の通り:
+  `0` から `5` の整数を指定します．数値と指定の対応は以下の通り:
 
   | 数値 | 指定 |
   |:---:|:---:|
@@ -290,7 +312,7 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
 
 - AviUtl ExEdit2 の場合
 
-  `上側`, `下側`, `指定画像`, `仮想バッファ`, `一時キャッシュ` の 5 つから選びます．
+  `上側`, `下側`, `指定画像`, `仮想バッファ`, `一時キャッシュ`, `単色` の 5 つから選びます．
 
 指定の意味は以下の通りです:
 
@@ -298,9 +320,10 @@ AviUtl (無印) 版では AviUtl ExEdit2 版と比べてパラメタの並びが
 |:---:|:---|
 | `上側` | 丸められる側のシーンの画像． |
 | `下側` | 丸められない側のシーンの画像． |
-| `指定画像` | [「裏地画像」](#裏地画像) で指定した画像． |
+| `指定画像` | [「裏地画像」](#裏地画像)で指定した画像． |
 | `仮想バッファ` | 現在の仮想バッファの内容． |
 | `一時キャッシュ` | スクリプト内部で扱われる，`"cache:***"` の形式の一時画像． |
+| `単色` | [「裏地色」](#裏地色)で指定した単色． |
 
 - `仮想バッファ` は他スクリプトで頻繁に書き換えられるため，退避・復元の処理が必要なことがあります．
 
@@ -342,24 +365,27 @@ AviUtl ExEdit2 版にのみあります．AviUtl (無印) のシーンチェン�
 
 ```lua
 {
-  distance = num,           -- number 型で "距離" の項目を上書き，または nil.
-  angle = num,              -- number 型で "角度" の項目を上書き，または nil.
-  width = num,              -- number 型で "太さ" の項目を上書き，または nil.
-  X = num,                  -- number 型で "視点X" の項目を上書き，または nil.
-  Y = num,                  -- number 型で "視点Y" の項目を上書き，または nil.
-  fov = num,                -- number 型で "視野角" の項目を上書き，または nil.
-  shadow = num,             -- number 型で "陰影" の項目を上書き，または nil.
-  unbound = bool,           -- boolean 型で "領域外も描画" の項目を上書き，または nil. 0 を false, 0 以外を true 扱いとして number 型も可能．
-  backface = str,           -- string 型で "裏地種類" の項目を上書き，または nil.
-  file_image = str,         -- string 型で "裏地画像" の項目を上書き，または nil.
-  cache_name = str,         -- string 型で "キャッシュ名" の項目を上書き，または nil.
-  back_orient = num_or_str, -- number 型または string 型で "裏地向き" の項目を上書き，または nil.
+  distance = num,    -- number 型で "距離" の項目を上書き，または nil.
+  angle = num,       -- number 型で "角度" の項目を上書き，または nil.
+  width = num,       -- number 型で "太さ" の項目を上書き，または nil.
+  X = num,           -- number 型で "視点X" の項目を上書き，または nil.
+  Y = num,           -- number 型で "視点Y" の項目を上書き，または nil.
+  fov = num,         -- number 型で "視野角" の項目を上書き，または nil.
+  shadow = num,      -- number 型で "陰影" の項目を上書き，または nil.
+  unbound = bool,    -- boolean 型で "領域外も描画" の項目を上書き，または nil. 0 を false, 0 以外を true 扱いとして number 型も可能．
+  backface = str,    -- string 型で "裏地種類" の項目を上書き，または nil.
+  file_image = str,  -- string 型で "裏地画像" の項目を上書き，または nil.
+  cache_name = str,  -- string 型で "キャッシュ名" の項目を上書き，または nil.
+  back_color = num,  -- number 型で "裏地色" の項目を上書き，または nil.
+  back_orient = str, -- number 型または string 型で "裏地向き" の項目を上書き，または nil.
+  clip_back = bool,  -- boolean 型で "表地でクリップ" の項目を上書き，または nil. 0 を false, 0 以外を true 扱いとして number 型も可能．
 }
 ```
 - `backface` に指定できる string は以下の通り:
 
   ```lua
-  "元画像", "元画像/画像ファイル", "フレームバッファ", "仮想バッファ", "一時キャッシュ"
+  "元画像", "元画像/画像ファイル",
+  "フレームバッファ", "仮想バッファ", "一時キャッシュ", "単色"
   ```
 
   - v1.12 (for beta25) 以前のように数値でも指定ができますが，互換対応です．
@@ -392,24 +418,27 @@ AviUtl ExEdit2 版にのみあります．AviUtl (無印) のシーンチェン�
 
 ```lua
 {
-  angle = num,              -- number 型で "角度" の項目を上書き，または nil.
-  width = num,              -- number 型で "太さ" の項目を上書き，または nil.
-  X = num,                  -- number 型で "視点X" の項目を上書き，または nil.
-  Y = num,                  -- number 型で "視点Y" の項目を上書き，または nil.
-  fov = num,                -- number 型で "視野角" の項目を上書き，または nil.
-  shadow = num,             -- number 型で "陰影" の項目を上書き，または nil.
-  backface = num_or_str,    -- number 型または string 型で "裏地" の項目を上書き，または nil.
-  file_image = str,         -- string 型で "裏地画像" の項目を上書き，または nil.
-  cache_name = str,         -- string 型で "キャッシュ名" の項目を上書き，または nil.
-  back_orient = num_or_str, -- number 型または string 型で "裏地向き" の項目を上書き，または nil.
-  reverse = bool,           -- boolean 型で "反転" の項目を上書き，または nil. 0 を false, 0 以外を true 扱いとして number 型も可能．
-  phase = num,              -- number 型でシーンチェンジの進捗を直接指定 (0.0 -- 1.0)，または nil.
+  angle = num,       -- number 型で "角度" の項目を上書き，または nil.
+  width = num,       -- number 型で "太さ" の項目を上書き，または nil.
+  X = num,           -- number 型で "視点X" の項目を上書き，または nil.
+  Y = num,           -- number 型で "視点Y" の項目を上書き，または nil.
+  fov = num,         -- number 型で "視野角" の項目を上書き，または nil.
+  shadow = num,      -- number 型で "陰影" の項目を上書き，または nil.
+  backface = str,    -- number 型または string 型で "裏地" の項目を上書き，または nil.
+  file_image = str,  -- string 型で "裏地画像" の項目を上書き，または nil.
+  cache_name = str,  -- string 型で "キャッシュ名" の項目を上書き，または nil.
+  back_color = num,  -- number 型で "裏地色" の項目を上書き，または nil.
+  back_orient = str, -- number 型または string 型で "裏地向き" の項目を上書き，または nil.
+  clip_back = bool,  -- boolean 型で "表地でクリップ" の項目を上書き，または nil. 0 を false, 0 以外を true 扱いとして number 型も可能．
+  reverse = bool,    -- boolean 型で "反転" の項目を上書き，または nil. 0 を false, 0 以外を true 扱いとして number 型も可能．
+  phase = num,       -- number 型でシーンチェンジの進捗を直接指定 (0.0 -- 1.0)，または nil.
 }
 ```
 - `backface` に指定できる string は以下の通り:
 
   ```lua
-  "上側", "下側", "指定画像", "仮想バッファ", "一時キャッシュ"
+  "上側", "下側", "指定画像",
+  "仮想バッファ", "一時キャッシュ", "単色"
   ```
 
   number 型との対応は，AviUtl (無印) 版の[「裏地画像」](#裏地画像)と同じです．
@@ -430,7 +459,7 @@ AviUtl ExEdit2 版にのみあります．AviUtl (無印) のシーンチェン�
 
     ```lua
     --
-    -- VERSION: v1.21
+    -- VERSION: v1.30
     --
     ```
 
@@ -444,10 +473,10 @@ AviUtl ExEdit2 版にのみあります．AviUtl (無印) のシーンチェン�
 
 ##  次の改版予定
 
-- **v1.32** (2026-??-??)
+- **v1.30** (2026-??-??)
 
-  - AviUtl (無印) 版で，裏地に単色を指定できるように．
-  - AviUtl (無印) 版で，裏地を表地の形に切り取ることができるように．
+  - 裏地に単色を指定できるように．
+  - 裏地を表地の形に切り取ることができるように．
 
 ##  改版履歴
 
