@@ -5,8 +5,10 @@ cbuffer constant0 : register(b0) {
 	float2 size, offset, dir, tilt_z, view_center,
 		back_1, back_0;
 	float radius, hf_width, tan_hf_roll, shadow;
+	float clip_back_f;
 };
-static const float pi = 3.141592653589793;
+static const float pi = 4 * atan(1);
+static const bool clip_back = clip_back_f != 0;
 
 float4 thicken(float4 col, float density)
 {
@@ -44,8 +46,11 @@ float4 apply(float4 pos : SV_Position) : SV_Target
 			col_b = blend(col_b, thicken(img.SampleLevel(smp, pt / size, 0), density));
 		for (pt = pt0 - a2 * radius * dir - z2 * tilt_z0;
 			all(roll < 0 ? pt >= -0.5 : pt < size + 0.5);
-			pt += roll)
-			col_f = blend(thicken(back.SampleLevel(smp, back_1 * pt + back_0, 0), density), col_f);
+			pt += roll) {
+			float4 c = back.SampleLevel(smp, back_1 * pt + back_0, 0);
+			if (clip_back) c *= img.SampleLevel(smp, pt / size, 0).a;
+			col_f = blend(thicken(c, density), col_f);
+		}
 
 		col_b.rgb *= sh;
 		col_b = blend(col_b, col_f);

@@ -31,6 +31,7 @@ local shadow = 50
 ---指定画像 = 2
 ---仮想バッファ = 3
 ---一時キャッシュ = 4
+---単色 = 5
 local backface = 0
 
 ---$file:裏地画像
@@ -42,12 +43,20 @@ local file_image = ""
 local cache_name = "my_cache"
 
 --hide@cache_name:backface~=4
+---$color:裏地色
+local back_color = 0xffffff
+
+--hide@back_color:backface~=5
 ---$select:裏地向き
 ---通常 = 0
 ---左右反転 = 1
 ---上下反転 = 2
 ---180°反転 = 3
 local back_orient = 0
+
+--hide@back_orient:backface==5
+---$checksection:表地でクリップ
+local clip_back = false
 
 --group
 ---$checksection:反転
@@ -65,7 +74,9 @@ local reverse = false
 ---     :  backface: string?,
 ---     :  file_image: string?,
 ---     :  cache_name: string?,
+---     :  back_color: number?,
 ---     :  back_orient: string?,
+---     :  clip_back: boolean|number|nil,
 ---     :  reverse: boolean|number|nil,
 ---     :  phase: number?,
 ---     :}
@@ -97,18 +108,20 @@ shadow = tonumber(PI.shadow) or shadow;
 if PI.backface then
 	local name2num = {
 		[0] = 0, 1, 2; -- legacy compatibility.
-		["上側"] = 0, ["下側"] = 1, ["指定画像"] = 2, ["仮想バッファ"] = 3, ["一時キャッシュ"] = 4
+		["上側"] = 0, ["下側"] = 1, ["指定画像"] = 2, ["仮想バッファ"] = 3, ["一時キャッシュ"] = 4, ["単色"] = 5
 	};
 	backface = name2num[PI.backface] or backface;
 end
 file_image = type(PI.file_image) == "string" and PI.file_image or file_image;
 cache_name = type(PI.cache_name) == "string" and PI.cache_name or cache_name;
+back_color = tonumber(PI.back_color) or back_color;
 local back_orient_name;
 if type(PI.back_orient) == "string" then back_orient_name = PI.back_orient;
 else
 	-- legacy compatibility.
 	back_orient_name = tonumber(PI.back_orient) or back_orient;
 end
+clip_back = as_bool(PI.clip_back, clip_back);
 reverse = as_bool(PI.reverse, reverse);
 local phase = tonumber(PI.phase) or obj.getvalue("scenechange");
 
@@ -117,11 +130,12 @@ angle = math.pi / 180 * angle;
 width = math.max(width / 100 * (obj.screen_w ^ 2 + obj.screen_h ^ 2) ^ 0.5, 8);
 fov = math.min(math.max(math.pi / 180 * fov, 0), (2 / 3) * math.pi);
 shadow = math.min(math.max(shadow / 100, 0), 1);
-backface = math.min(math.max(math.floor(0.5 + backface), 0), 4);
+backface = math.min(math.max(math.floor(0.5 + backface), 0), 5);
 if #file_image < 4 then
 	-- no valid file name.
 	if backface == 2 then backface = 0 end
 end
+back_color = math.floor(0.5 + back_color) % 2 ^ 24;
 if type(back_orient_name) ~= "string" then
 	back_orient_name = ({
 		[0] = "通常", "左右反転", "上下反転", "180°反転"
@@ -144,14 +158,15 @@ local distance = phase * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) *
 
 -- apply rolling deformation.
 obj.effect("PageRoll_S", "PI",
-	("distance=%s,angle=%s,width=%s,X=%s,Y=%s,fov=%s,shadow=%s,unbound=false,backface=%q,cache_name=%q,back_orient=%q,file_image=%q"):format(
+	("distance=%s,angle=%s,width=%s,X=%s,Y=%s,fov=%s,shadow=%s,unbound=false,backface=%q,cache_name=%q,back_color=0x%06x,back_orient=%q,clip_back=%s,file_image=%q"):format(
 		distance, 180 / math.pi * angle, width, X, Y, 180 / math.pi * fov, 100 * shadow,
 		backface == 0 and "元画像" or
 		backface == 1 and "フレームバッファ" or
 		backface == 2 and "元画像/画像ファイル" or
 		backface == 3 and "仮想バッファ" or
-		"一時キャッシュ", cache_name,
-		back_orient_name, file_image));
+		backface == 4 and "一時キャッシュ" or
+		"単色", cache_name, back_color,
+		back_orient_name, clip_back and "true" or "false", file_image));
 
 -- shade and combine.
 obj.pixelshader("combine", "framebuffer", { "object", "framebuffer" },

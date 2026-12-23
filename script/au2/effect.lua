@@ -39,6 +39,7 @@ local unbound = true
 ---フレームバッファ = 2
 ---仮想バッファ = 3
 ---一時キャッシュ = 4
+---単色 = 5
 local backface = 1
 
 ---$tips:未指定の場合は元画像．
@@ -51,6 +52,10 @@ local file_image = ""
 local cache_name = "my_cache"
 
 --hide@cache_name:backface~=4
+---$color:裏地色
+local back_color = 0xffffff
+
+--hide@back_color:backface~=5
 ---$select:裏地向き
 ---通常 = 0
 ---左右反転 = 1
@@ -58,21 +63,26 @@ local cache_name = "my_cache"
 ---180°反転 = 3
 local back_orient = 0
 
+--hide@back_orient:backface==5
+---$checksection:表地でクリップ
+local clip_back = false
+
 --group:その他,false
 ---$nolang: name
 ---$tips:PI = {
 ---     :  distance: number?,
 ---     :  angle: number?,
 ---     :  width: number?,
----     :  X: number?,
----     :  Y: number?,
+---     :  X, Y: number?,
 ---     :  fov: number?,
 ---     :  shadow: number?,
 ---     :  unbound: boolean|number|nil,
 ---     :  backface: number?,
 ---     :  file_image: string?,
 ---     :  cache_name: string?,
+---     :  back_color: number?,
 ---     :  back_orient: number?,
+---     :  clip_back: boolean|number|nil,
 ---     :}
 ---$value:PI
 local PI = {}
@@ -104,12 +114,13 @@ unbound = as_bool(PI.unbound, unbound) and not obj.getinfo("filter");
 if PI.backface then
 	local name2num = {
 		[0] = 0, 1, 2, 3; -- legacy compatibility.
-		["元画像"] = 0, ["元画像/画像ファイル"] = 1, ["フレームバッファ"] = 2, ["仮想バッファ"] = 3, ["一時キャッシュ"] = 4
+		["元画像"] = 0, ["元画像/画像ファイル"] = 1, ["フレームバッファ"] = 2, ["仮想バッファ"] = 3, ["一時キャッシュ"] = 4, ["単色"] = 5
 	};
 	backface = name2num[PI.backface] or backface;
 end
 file_image = type(PI.file_image) == "string" and PI.file_image or file_image;
 cache_name = type(PI.cache_name) == "string" and PI.cache_name or cache_name;
+back_color = tonumber(PI.back_color) or back_color;
 if PI.back_orient then
 	local name2num = {
 		[0] = 0, 1, 2, 3; -- legacy compatibility.
@@ -117,6 +128,7 @@ if PI.back_orient then
 	};
 	back_orient = name2num[PI.back_orient] or back_orient;
 end
+clip_back = as_bool(PI.clip_back, clip_back);
 
 -- normalize parameters.
 distance = math.max(distance, 0);
@@ -125,12 +137,14 @@ width = math.max(width, 8);
 X, Y = X + obj.w / 2, Y + obj.h / 2;
 fov = math.min(math.max(math.pi / 180 * fov, 0), (2 / 3) * math.pi);
 shadow = math.min(math.max(shadow / 100, 0), 1);
-backface = math.min(math.max(math.floor(0.5 + backface), 0), 4);
+backface = math.min(math.max(math.floor(0.5 + backface), 0), 5);
 if #file_image < 4 then
 	-- no valid file name.
 	if backface == 1 then backface = 0 end
 end
+back_color = math.floor(0.5 + back_color) % 2 ^ 24;
 back_orient = math.min(math.max(math.floor(0.5 + back_orient), 0), 3);
+if backface == 5 then back_orient = 0 end
 
 --#endregion PI / normalize parameters.
 
@@ -226,13 +240,13 @@ if backface > 0 then
 		has_image = obj.load("image", file_image);
 		---@cast unpack function
 		obj.ox, obj.oy, obj.oz, obj.cx, obj.cy, obj.cz, obj.rx, obj.ry, obj.rz, obj.sx, obj.sy, obj.sz, obj.alpha = unpack(obj_props);
-	else
+	elseif backface < 5 then
 		local name =
 			backface == 2 and "framebuffer" or
 			backface == 3 and "tempbuffer" or
 			("cache:"..cache_name);
 		has_image = obj.copybuffer("object", name);
-	end
+	else obj.clearbuffer("object", w, h, back_color) end
 	if not has_image then
 		-- no valid image.
 		assert(obj.copybuffer("object", cache_orig));
@@ -272,7 +286,8 @@ obj.pixelshader("apply", cache_canvas, { backface > 0 and cache_orig or "object"
 	s, -c; tilt_z * c, tilt_z * s;
 	pos_x, pos_y;
 	img_x / w, img_y / h; img_x0, img_y0;
-	radius, width / 2, (width / D) * fov_rate * rad_rate, shadow,
+	radius, width / 2, (width / D) * fov_rate * rad_rate, shadow;
+	clip_back and 1 or 0;
 }, "copy", "clip");
 assert(obj.copybuffer("object", cache_canvas));
 
