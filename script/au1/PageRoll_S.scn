@@ -31,7 +31,7 @@ https://mit-license.org/
 
 --track0:角度,-720,720,-90,0.01
 --track1:太さ,2,150,20,0.01
---dialog:視点,_1={0,0};視野角,_2=70;陰影,_3=50;裏地(0~5),_4=0;裏地画像,_5=[[]];キャッシュ名,_7="my_cache";裏地単色/col,_8=0xffffff;裏地向き(0~3),_6=0;PI,_0=nil;
+--dialog:視点,_1={0,0};視野角,_2=70;陰影,_3=50;裏地(0~5),_4=0;裏地画像,_5=[[]];キャッシュ名,_7="my_cache";裏地色/col,_8=0xffffff;裏地向き(0~3),_6=0;PI,_0=nil;
 local obj, math, tonumber, type = obj, math, tonumber, type;
 
 -- take parameters.
