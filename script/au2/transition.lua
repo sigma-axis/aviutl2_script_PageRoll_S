@@ -88,7 +88,7 @@ local PI = {}
 --[[pixelshader@combine:
 ---$include "transition_combine.hlsl"
 ]]
-local obj, math, tonumber, type = obj, math, tonumber, type;
+const obj, math, tonumber, type = obj, math, tonumber, type;
 
 -- set anchors.
 if obj.getoption("gui") then obj.setanchor("X,Y", 0, "line") end
@@ -96,42 +96,41 @@ if obj.getoption("gui") then obj.setanchor("X,Y", 0, "line") end
 --#region PI / normalize parameters.
 
 -- take parameters.
-local function as_bool(t, v)
-	if type(t) == "boolean" then return t;
-	elseif type(t) == "number" then return t ~= 0;
-	else return v end
+const function as_bool(t, v)
+	return type(t) == "boolean" ? t :
+		type(t) == "number" ? t ~= 0 : v;
 end
 if type(PI.progress) == "number" then progress = PI.progress / 100;
 elseif type(PI.phase) == "number" then progress = PI.phase; -- legacy compatibility.
-elseif obj.getoption("track_mode", "progress") ~= 0 then progress = progress / 100;
+elseif obj.getoption("track_mode", "progress") ~= 0 then progress /= 100;
 else progress = obj.getvalue("scenechange") end
-angle = tonumber(PI.angle) or angle;
-width = tonumber(PI.width) or width;
-X = tonumber(PI.X) or X;
-Y = tonumber(PI.Y) or Y;
-fov = tonumber(PI.fov) or fov;
-shadow = tonumber(PI.shadow) or shadow;
+angle = tonumber(PI.angle) ?? angle;
+width = tonumber(PI.width) ?? width;
+X = tonumber(PI.X) ?? X;
+Y = tonumber(PI.Y) ?? Y;
+fov = tonumber(PI.fov) ?? fov;
+shadow = tonumber(PI.shadow) ?? shadow;
 if PI.backface then
-	local name2num = {
+	const name2num = {
 		[0] = 0, 1, 2; -- legacy compatibility.
 		["上側"] = 0, ["下側"] = 1, ["指定画像"] = 2, ["仮想バッファ"] = 3, ["一時キャッシュ"] = 4, ["単色"] = 5
 	};
-	backface = name2num[PI.backface] or backface;
+	backface = name2num[PI.backface] ?? backface;
 end
-file_image = type(PI.file_image) == "string" and PI.file_image or file_image;
-cache_name = type(PI.cache_name) == "string" and PI.cache_name or cache_name;
-back_color = tonumber(PI.back_color) or back_color;
+file_image = type(PI.file_image) == "string" ? PI.file_image : file_image;
+cache_name = type(PI.cache_name) == "string" ? PI.cache_name : cache_name;
+back_color = tonumber(PI.back_color) ?? back_color;
 local back_orient_name;
 if type(PI.back_orient) == "string" then back_orient_name = PI.back_orient;
 else
 	-- legacy compatibility.
-	back_orient_name = tonumber(PI.back_orient) or back_orient;
+	back_orient_name = tonumber(PI.back_orient) ?? back_orient;
 end
 clip_back = as_bool(PI.clip_back, clip_back);
 reverse = as_bool(PI.reverse, reverse);
 
 -- normalize parameters.
-angle = math.pi / 180 * angle;
+angle *= math.pi / 180;
 width = math.max(width / 100 * (obj.screen_w ^ 2 + obj.screen_h ^ 2) ^ 0.5, 8);
 fov = math.min(math.max(math.pi / 180 * fov, 0), (2 / 3) * math.pi);
 shadow = math.min(math.max(shadow / 100, 0), 1);
@@ -144,7 +143,7 @@ back_color = math.floor(0.5 + back_color) % 2 ^ 24;
 if type(back_orient_name) ~= "string" then
 	back_orient_name = ({
 		[0] = "通常", "左右反転", "上下反転", "180°反転"
-	})[back_orient_name] or "通常";
+	})[back_orient_name] ?? "通常";
 end
 progress = math.min(math.max(progress, 0), 1);
 
@@ -153,31 +152,31 @@ progress = math.min(math.max(progress, 0), 1);
 -- further calculations.
 if reverse then
 	progress = 1 - progress;
-	local cache_orig = "cache:pageroll_s/obj";
+	const cache_orig = "cache:pageroll_s/obj";
 	assert(obj.copybuffer(cache_orig, "object"));
 	assert(obj.copybuffer("object", "framebuffer"));
 	assert(obj.copybuffer("framebuffer", cache_orig));
 end
-local c, s = math.cos(angle), math.sin(angle);
-local distance = progress * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
+const c, s = math.cos(angle), math.sin(angle);
+const distance = progress * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
 
 -- apply rolling deformation.
 obj.effect("PageRoll_S", "PI",
 	("distance=%s,angle=%s,width=%s,X=%s,Y=%s,fov=%s,shadow=%s,unbound=false,backface=%q,cache_name=%q,back_color=0x%06x,back_orient=%q,clip_back=%s,file_image=%q"):format(
 		distance, 180 / math.pi * angle, width, X, Y, 180 / math.pi * fov, 100 * shadow,
-		backface == 0 and "元画像" or
-		backface == 1 and "フレームバッファ" or
-		backface == 2 and "元画像/画像ファイル" or
-		backface == 3 and "仮想バッファ" or
-		backface == 4 and "一時キャッシュ" or
+		backface == 0 ? "元画像" :
+		backface == 1 ? "フレームバッファ" :
+		backface == 2 ? "元画像/画像ファイル" :
+		backface == 3 ? "仮想バッファ" :
+		backface == 4 ? "一時キャッシュ" :
 		"単色", cache_name, back_color,
-		back_orient_name, clip_back and "true" or "false", file_image));
+		back_orient_name, clip_back ? "true" : "false", file_image));
 
 -- shade and combine.
 obj.pixelshader("combine", "framebuffer", { "object", "framebuffer" },
 {
 	2 * s / width, -2 * c / width;
-	(s > 0 and 0 or obj.screen_w) + s * distance,
-	(c > 0 and obj.screen_h or 0) - c * distance;
+	(s > 0 ? 0 : obj.screen_w) + s * distance,
+	(c > 0 ? obj.screen_h : 0) - c * distance;
 	shadow,
 });
