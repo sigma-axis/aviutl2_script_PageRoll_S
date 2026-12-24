@@ -329,21 +329,21 @@ end
 ---@param cache_name string? the name of cache; the trailing part of the string "cache:---". ignored if `backface` is not 4.
 ---@param back_color number? the color of the backside. ignored if `backface` is not 5.
 ---@param back_orient integer the orientation of the backside. 0: normal, 1: flip horizontally, 2: flip vertically, 3: rotate by 180 degree.
----@param phase number the phase of the scene change, from 0 to 1.
-local function scene_change(angle, width, X, Y, fov, shadow, backface, file_image, cache_name, back_color, back_orient, phase)
+---@param progress number the phase of the scene change, from 0 to 1.
+local function scene_change(angle, width, X, Y, fov, shadow, backface, file_image, cache_name, back_color, back_orient, progress)
 	width = math.min(math.max(width, 0), 1.5);
 	fov = math.min(math.max(fov, 0), (2 / 3) * math.pi);
 	shadow = math.min(math.max(shadow, 0), 1);
 	backface = math.min(math.max(backface, 0), 5);
 	back_orient = math.min(math.max(back_orient, 0), 3);
-	phase = math.min(math.max(phase, 0), 1);
+	progress = math.min(math.max(progress, 0), 1);
 
 	local D = (obj.screen_w ^ 2 + obj.screen_h ^ 2) ^ 0.5;
 	width = math.max(width * D, 8);
 
 	-- further calculations.
 	local c, s = math.cos(angle), math.sin(angle);
-	local distance = phase * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
+	local distance = progress * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
 
 	-- shade the background image.
 	if shadow > 0 then

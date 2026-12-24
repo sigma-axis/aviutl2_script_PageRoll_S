@@ -35,13 +35,15 @@ https://mit-license.org/
 local obj, math, tonumber, type = obj, math, tonumber, type;
 
 -- take parameters.
-local angle, width, view, fov, shadow, backface, file_image, cache_name, back_color, back_orient, phase = obj.track0, obj.track1, _1, _2, _3, _4, _5, _7, _8, _6, obj.getvalue("scenechange");
+local angle, width, view, fov, shadow, backface, file_image, cache_name, back_color, back_orient, progress = obj.track0, obj.track1, _1, _2, _3, _4, _5, _7, _8, _6, obj.getvalue("scenechange");
 _1 = nil; _2 = nil; _3 = nil; _4 = nil; _5 = nil; _6 = nil; _7 = nil;
 if type(_0) == "table" then
-	local t0, t1, ph = _0[1], _0[2], _0.phase; _0 = nil;
+	local t0, t1, ph, pr = _0[1], _0[2], _0.phase, _0.progress; _0 = nil;
 	angle = tonumber(t0) or angle;
 	width = tonumber(t1) or width;
-	phase = tonumber(ph) or phase;
+	pr = tonumber(pr);
+	if pr then progress = pr / 100;
+	else progress = tonumber(ph) or progress end
 end
 local X, Y if type(view) == "table" then X, Y = view[1], view[2] end
 X = tonumber(X) or 0;
@@ -55,4 +57,4 @@ back_color = (tonumber(back_color) or 0xffffff) % 2 ^ 24;
 back_orient = math.floor(0.5 + (tonumber(back_orient) or 0));
 
 -- apply effect.
-require"PageRoll_S".scene_change(math.pi / 180 * angle, width / 100, X, Y, math.pi / 180 * fov, shadow / 100, backface, file_image, cache_name, back_color, back_orient, phase);
+require"PageRoll_S".scene_change(math.pi / 180 * angle, width / 100, X, Y, math.pi / 180 * fov, shadow / 100, backface, file_image, cache_name, back_color, back_orient, progress);

@@ -2,6 +2,13 @@
 ---$script_tips:ページを丸めるように画像を変形してシーンチェンジします．
 --label:シーンチェンジ
 --require:${LEAST_AVIUTL_VERSION}
+---$tips:時間制御で 0 から 100 まで緩急を付けた移動を設定できます．
+---$track:進捗, min = 0, max = 100, step = 0.01
+local progress = 0
+
+---$checksection:反転
+local reverse = false
+
 ---$tips:巻き取る角度を指定．0 で真上方向に，時計回りに正．
 ---$track:角度, min = -3600, max = 3600, step = 0.01, scale = 0.1
 local angle = -90
@@ -58,13 +65,11 @@ local back_orient = 0
 ---$checksection:表地でクリップ
 local clip_back = false
 
---group
----$checksection:反転
-local reverse = false
-
 --group:その他,false
 ---$nolang: name
 ---$tips:PI = {
+---     :  progress: number?,
+---     :  reverse: boolean|number|nil,
 ---     :  angle: number?,
 ---     :  width: number?,
 ---     :  X: number?,
@@ -77,8 +82,6 @@ local reverse = false
 ---     :  back_color: number?,
 ---     :  back_orient: string?,
 ---     :  clip_back: boolean|number|nil,
----     :  reverse: boolean|number|nil,
----     :  phase: number?,
 ---     :}
 ---$value:PI
 local PI = {}
@@ -89,7 +92,7 @@ local PI = {}
 local obj, math, tonumber, type = obj, math, tonumber, type;
 
 -- set anchors.
-obj.setanchor("X,Y", 0, "line");
+if obj.getoption("gui") then obj.setanchor("X,Y", 0, "line") end
 
 --#region PI / normalize parameters.
 
@@ -99,6 +102,10 @@ local function as_bool(t, v)
 	elseif type(t) == "number" then return t ~= 0;
 	else return v end
 end
+if type(PI.progress) == "number" then progress = PI.progress / 100;
+elseif type(PI.phase) == "number" then progress = PI.phase; -- legacy compatibility.
+elseif obj.getoption("track_mode", "progress") ~= 0 then progress = progress / 100;
+else progress = obj.getvalue("scenechange") end
 angle = tonumber(PI.angle) or angle;
 width = tonumber(PI.width) or width;
 X = tonumber(PI.X) or X;
@@ -123,7 +130,6 @@ else
 end
 clip_back = as_bool(PI.clip_back, clip_back);
 reverse = as_bool(PI.reverse, reverse);
-local phase = tonumber(PI.phase) or obj.getvalue("scenechange");
 
 -- normalize parameters.
 angle = math.pi / 180 * angle;
@@ -141,20 +147,20 @@ if type(back_orient_name) ~= "string" then
 		[0] = "通常", "左右反転", "上下反転", "180°反転"
 	})[back_orient_name] or "通常";
 end
-phase = math.min(math.max(phase, 0), 1);
+progress = math.min(math.max(progress, 0), 1);
 
 --#endregion PI / normalize parameters.
 
 -- further calculations.
 if reverse then
-	phase = 1 - phase;
+	progress = 1 - progress;
 	local cache_orig = "cache:pageroll_s/obj";
 	assert(obj.copybuffer(cache_orig, "object"));
 	assert(obj.copybuffer("object", "framebuffer"));
 	assert(obj.copybuffer("framebuffer", cache_orig));
 end
 local c, s = math.cos(angle), math.sin(angle);
-local distance = phase * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
+local distance = progress * (width / 2 + math.abs(s) * obj.screen_w + math.abs(c) * obj.screen_h);
 
 -- apply rolling deformation.
 obj.effect("PageRoll_S", "PI",
