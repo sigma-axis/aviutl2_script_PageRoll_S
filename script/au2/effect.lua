@@ -22,6 +22,19 @@ local X = 0
 local Y = 0
 
 --trackgroup@X,Y:camera_pos
+---$select:アンカー基準
+---回転中心 = 0
+---左上 = 1
+---上 = 2
+---右上 = 3
+---左 = 4
+---中央 = 5
+---右 = 6
+---左下 = 7
+---下 = 8
+---右下 = 9
+local anchor_base = 5
+
 ---$track:視野角, min = 0, max = 120, step = 0.01
 local fov = 70
 
@@ -33,6 +46,7 @@ local shadow = 50
 ---$checksection:領域外も描画
 local unbound = true
 
+--hide@unbound:filter~=0
 --group:裏地設定,false
 ---$select:裏地種類
 ---元画像/画像ファイル = 1
@@ -74,6 +88,7 @@ local clip_back = false
 ---     :  angle: number?,
 ---     :  width: number?,
 ---     :  X, Y: number?,
+---     :  anchor_base: string?,
 ---     :  fov: number?,
 ---     :  shadow: number?,
 ---     :  unbound: boolean|number|nil,
@@ -93,7 +108,18 @@ local PI = {}
 local obj, math, tonumber, type, unpack = obj, math, tonumber, type, unpack;
 
 -- set anchors.
-if obj.getoption("gui") then obj.setanchor("X,Y", 0, "line") end
+if obj.getoption("gui") then
+	local cx, cy = 0, 0;
+	if anchor_base == 0 then
+		cx, cy = obj.getvalue("center");
+		cx, cy = cx + obj.cx, cy + obj.cy;
+	else
+		cx, cy =
+			(((anchor_base - 1) % 3) - 1) * obj.w / 2,
+			(math.floor((anchor_base - 1) / 3) - 1) * obj.h / 2;
+	end
+	obj.setanchor("X,Y", 0, "line", "offset", cx, cy);
+end
 
 --#region PI / normalize parameters.
 
@@ -108,6 +134,15 @@ angle = tonumber(PI.angle) or angle;
 width = tonumber(PI.width) or width;
 X = tonumber(PI.X) or X;
 Y = tonumber(PI.Y) or Y;
+if type(PI.anchor_base) == "string" then
+	local name2num = {
+		["回転中心"] = 0,
+		["左上"] = 1, ["上"] = 2, ["右上"] = 3,
+		["左"] = 4, ["中央"] = 5, ["右"] = 6,
+		["左下"] = 7, ["下"] = 8, ["右下"] = 9
+	};
+	anchor_base = name2num[PI.anchor_base] or anchor_base;
+end
 fov = tonumber(PI.fov) or fov;
 shadow = tonumber(PI.shadow) or shadow;
 unbound = as_bool(PI.unbound, unbound) and not obj.getinfo("filter");
@@ -135,6 +170,18 @@ distance = math.max(distance, 0);
 angle = math.pi / 180 * angle;
 width = math.max(width, 8);
 X, Y = X + obj.w / 2, Y + obj.h / 2;
+anchor_base = math.min(math.max(math.floor(0.5 + anchor_base), 0), 9);
+do	local cx, cy = 0, 0;
+	if anchor_base == 0 then
+		cx, cy = obj.getvalue("center");
+		cx, cy = cx + obj.cx, cy + obj.cy;
+	else
+		cx, cy =
+			(((anchor_base - 1) % 3) - 1) * obj.w / 2,
+			(math.floor((anchor_base - 1) / 3) - 1) * obj.h / 2;
+	end
+	X, Y = X + cx, Y + cy;
+end
 fov = math.min(math.max(math.pi / 180 * fov, 0), (2 / 3) * math.pi);
 shadow = math.min(math.max(shadow / 100, 0), 1);
 backface = math.min(math.max(math.floor(0.5 + backface), 0), 5);

@@ -53,8 +53,8 @@ if type(_0) == "table" then
 	shadow = tonumber(t3) or shadow;
 end
 local X, Y if type(view) == "table" then X, Y = view[1], view[2] end
-X = tonumber(X) or 0;
-Y = tonumber(Y) or 0;
+X = (tonumber(X) or 0) + obj.cx - (obj.getvalue("cx") or 0);
+Y = (tonumber(Y) or 0) + obj.cy - (obj.getvalue("cy") or 0);
 fov = tonumber(fov) or 70;
 backface = math.max(math.floor(0.5 + (tonumber(backface) or 1)), 1);
 file_image = type(file_image) == "string" and file_image or nil;
